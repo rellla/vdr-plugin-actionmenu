@@ -13,7 +13,8 @@
  *
  * The optional state in brackets is "[svdrp <plugin> <command>]" or
  * "[shell <command>]", the reply or the output is shown as state of the entry.
- * "[refresh [<seconds>]]" after it reads the state again periodically.
+ * "[refresh [<seconds>]]" after it reads the state again periodically (e.g.
+ * "[refresh 0.2]").
  * A '?' directly after the text asks before the action. An entry with a state
  * doesn't need an action, it only shows the state then. An entry without key,
  * action and state is a header, which structures the menu.
@@ -58,7 +59,31 @@
 namespace {
 
 const char *const WHITESPACE = " \t\r";
-const int DEFAULT_REFRESH_SECONDS = 2;   ///< interval of "[refresh]" without seconds
+const int DEFAULT_REFRESH_MS = 2000;     ///< interval of "[refresh]" without seconds
+const int MIN_REFRESH_MS = 100;          ///< shortest interval of "[refresh]"
+const int MAX_REFRESH_MS = 3600000;      ///< longest interval of "[refresh]"
+
+/**
+ * Convert the seconds of "[refresh <seconds>]" to milliseconds
+ *
+ * @param seconds      e.g. "2" or "0.25" (at most 3 decimals)
+ *
+ * @return the milliseconds (-1, if the seconds aren't a number like that)
+ */
+int RefreshMs(const std::string &seconds)
+{
+	size_t point = seconds.find('.');
+	std::string whole = seconds.substr(0, point);
+	std::string fraction = point == std::string::npos ? "" : seconds.substr(point + 1);
+
+	if (whole.empty() || whole.size() > 4 || whole.find_first_not_of("0123456789") != std::string::npos)
+		return -1;
+	if (point != std::string::npos && (fraction.empty() || fraction.size() > 3 || fraction.find_first_not_of("0123456789") != std::string::npos))
+		return -1;
+
+	fraction.resize(3, '0');
+	return atoi(whole.c_str()) * 1000 + atoi(fraction.c_str());
+}
 
 /** Remove the whitespace at the beginning and the end */
 std::string Trim(const std::string &s)
@@ -332,9 +357,9 @@ bool cMenuConfig::ParseEntry(const std::string &text, int line, sMenuEntry &entr
 			if (close == std::string::npos)
 				return Fail(line, "the closing ']' of refresh is missing");
 			std::string seconds = Trim(action.substr(8, close - 8));
-			entry.refreshSeconds = seconds.empty() ? DEFAULT_REFRESH_SECONDS : atoi(seconds.c_str());
-			if (entry.refreshSeconds < 1 || entry.refreshSeconds > 3600 || seconds.find_first_not_of("0123456789") != std::string::npos)
-				return Fail(line, "refresh needs the seconds (1 - 3600)");
+			entry.refreshMs = seconds.empty() ? DEFAULT_REFRESH_MS : RefreshMs(seconds);
+			if (entry.refreshMs < MIN_REFRESH_MS || entry.refreshMs > MAX_REFRESH_MS)
+				return Fail(line, "refresh needs the seconds (0.1 - 3600)");
 			action = Trim(action.substr(close + 1));
 		}
 	}

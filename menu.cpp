@@ -228,12 +228,12 @@ public:
 	const sMenuEntry &Entry(void) const { return m_entry; }                        ///< the entry of the item
 
 	/** true, if the state of the entry needs to be read again */
-	bool RefreshDue(uint64_t now) const { return m_entry.refreshSeconds && now >= m_nextRefresh; }
+	bool RefreshDue(uint64_t now) const { return m_entry.refreshMs && now >= m_nextRefresh; }
 
 	/** read the state of the entry again */
 	void Update(void)
 	{
-		m_nextRefresh = cTimeMs::Now() + m_entry.refreshSeconds * 1000;
+		m_nextRefresh = cTimeMs::Now() + m_entry.refreshMs;
 		if (IsHeader())
 			SetText(m_entry.text.c_str());
 		else
@@ -246,7 +246,7 @@ public:
 
 private:
 	const sMenuEntry &m_entry;        ///< the entry of the item
-	uint64_t m_nextRefresh = 0;       ///< time to read the state again (see sMenuEntry::refreshSeconds)
+	uint64_t m_nextRefresh = 0;       ///< time to read the state again (see sMenuEntry::refreshMs)
 };
 
 } // namespace
@@ -294,7 +294,10 @@ cActionMenu::cActionMenu(const char *title, const std::vector<sMenuEntry> &entri
 		else
 			Add(new cActionItem(entry));
 		m_hasStates |= !entry.stateCommand.empty();
-		m_hasRefresh |= entry.refreshSeconds > 0;
+		m_hasRefresh |= entry.refreshMs > 0;
+		// VDR calls ProcessKey() only once per second, a fast response every 10 ms
+		if (entry.refreshMs > 0 && entry.refreshMs < 1000)
+			SetNeedsFastResponse(true);
 	}
 
 	SetHelpTexts();
@@ -310,7 +313,7 @@ void cActionMenu::SetHelpTexts(void)
 		if (m_colorEntries[i]) {
 			m_helpTexts[i] = EntryText(*m_colorEntries[i]);
 			help[i] = m_helpTexts[i].c_str();
-			m_nextHelpRefresh[i] = cTimeMs::Now() + m_colorEntries[i]->refreshSeconds * 1000;
+			m_nextHelpRefresh[i] = cTimeMs::Now() + m_colorEntries[i]->refreshMs;
 		}
 	}
 	SetHelp(help[0], help[1], help[2], help[3]);
@@ -332,7 +335,7 @@ void cActionMenu::RefreshStates(void)
 	}
 
 	for (int i = 0; i < 4; i++) {
-		if (m_colorEntries[i] && m_colorEntries[i]->refreshSeconds && now >= m_nextHelpRefresh[i]) {
+		if (m_colorEntries[i] && m_colorEntries[i]->refreshMs && now >= m_nextHelpRefresh[i]) {
 			SetHelpTexts();
 			break;
 		}
@@ -363,7 +366,7 @@ void cActionMenu::UpdateStates(void)
  */
 eOSState cActionMenu::ProcessKey(eKeys key)
 {
-	// VDR calls it without a key at least once per second
+	// VDR calls it without a key at least once per second (every 10 ms with a fast response)
 	if (key == kNone && m_hasRefresh && !HasSubMenu())
 		RefreshStates();
 
