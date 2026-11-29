@@ -17,6 +17,7 @@ License: AGPL-3.0-or-later (see [LICENSE.md](LICENSE.md)).
   - [Chains](#chains)
   - [Sections](#sections)
   - [Placeholders](#placeholders)
+- [Key test](#key-test)
 - [Command line options](#command-line-options)
 - [Setup](#setup)
 - [Unit tests](#unit-tests)
@@ -235,6 +236,35 @@ placeholders in quotes there:
 ```
 Green "Recording info"  output ls -l %recording%
 ```
+
+## Key test
+
+[examples/keytest.sh](examples/keytest.sh) shows, which key of VDR is assigned to a key of the remote
+control or the keyboard, e.g. to find the key of `User1`. VDR ignores the remote control during the
+test, so the keys don't run anything. The "Key test" submenu of
+[actionmenu.conf.example](actionmenu.conf.example) starts it and shows the last keys:
+
+```
+Key: KEY_BLUE -> Blue User1 (LIRC)
+-1: Up -> Up (KBD), Up (USBKBD)
+```
+
+The keys are read in parallel to VDR, so these entries of `remote.conf` are found:
+
+| Remote   | Read from |
+|----------|-----------|
+| `LIRC`   | `irw` |
+| `KBD`    | the keyboards in `/dev/input`, the codes are the ones of the Linux console |
+| `USBKBD` | the keyboards and `/dev/usbkbd_event` (usbkbd plugin), the keysyms of xkb |
+
+Only the remotes are shown, which the running VDR uses: `LIRC` with `--lirc`, `KBD` with a terminal
+and without `--no-kbd`, `USBKBD` with the usbkbd plugin. `REMOTES` in the script selects them
+explicitly, e.g. `REMOTES="USBKBD"`.
+
+An input device, which another program grabs exclusively (e.g. the remote plugin with `-i`), can't
+be read. Back twice or no key for 30 seconds ends the test. The script needs `svdrpsend`, the path
+of `remote.conf` is its first argument (default: `/var/lib/vdr/remote.conf`), input devices after
+it replace the found ones. `LAYOUT` in the script selects the German (`de`) or US layout.
 
 ## Command line options
 
