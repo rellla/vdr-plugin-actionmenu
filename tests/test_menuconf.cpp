@@ -107,7 +107,7 @@ TEST_CASE("actionmenu.conf - states", "[menuconf]") {
 	REQUIRE(e[5].stateCommand == "[ -f /tmp/x ] && echo yes");
 	REQUIRE(e[5].command == "rm /tmp/x");
 	REQUIRE(e[6].stateCommand == "sed 's/[^0-9]//g' /tmp/x");
-	REQUIRE(e[6].refreshSeconds == 2);
+	REQUIRE(e[6].refreshMs == 2000);
 	REQUIRE(e[6].command == "true");
 }
 
@@ -209,25 +209,38 @@ TEST_CASE("actionmenu.conf - refresh", "[menuconf]") {
 		"- \"Temperature\" [shell vcgencmd measure_temp] [refresh]\n"
 		"- \"Load\" [shell cut -d' ' -f1 /proc/loadavg][REFRESH 10]\n"
 		"1 \"Passthrough\" [svdrp drmdevice PASS] [refresh 5] svdrp! drmdevice PASS toggle\n"
-		"2 \"Zoom\" [svdrp drmdevice ZOOM] svdrp drmdevice ZOOM next\n"));
+		"2 \"Zoom\" [svdrp drmdevice ZOOM] svdrp drmdevice ZOOM next\n"
+		"- \"Key\" [shell head -n1 /tmp/x] [refresh 0.2]\n"
+		"- \"Fan\" [shell cat /tmp/fan] [refresh 1.25]\n"
+		"- \"Disk\" [shell df -h /] [refresh 3600]\n"));
 
 	const auto &e = config.Entries();
-	REQUIRE(e[0].refreshSeconds == 2);
+	REQUIRE(e[0].refreshMs == 2000);
 	REQUIRE(e[0].action == eEntryAction::Info);
-	REQUIRE(e[1].refreshSeconds == 10);
-	REQUIRE(e[2].refreshSeconds == 5);
+	REQUIRE(e[1].refreshMs == 10000);
+	REQUIRE(e[2].refreshMs == 5000);
 	REQUIRE(e[2].action == eEntryAction::Svdrp);
 	REQUIRE(e[2].command == "PASS toggle");
-	REQUIRE(e[3].refreshSeconds == 0);
+	REQUIRE(e[3].refreshMs == 0);
+	REQUIRE(e[4].refreshMs == 200);
+	REQUIRE(e[5].refreshMs == 1250);
+	REQUIRE(e[6].refreshMs == 3600000);
 
 	const std::pair<const char *, const char *> errors[] = {
 		{ "- \"A\" [refresh]\n",                             "line 1: refresh needs a state before it" },
 		{ "1 \"A\" [refresh] key Ok\n",                      "line 1: refresh needs a state before it" },
 		{ "- \"A\" [shell x] [refresh\n",                    "line 1: the closing ']' of refresh is missing" },
-		{ "- \"A\" [shell x] [refresh 0]\n",                 "line 1: refresh needs the seconds (1 - 3600)" },
-		{ "- \"A\" [shell x] [refresh 3601]\n",              "line 1: refresh needs the seconds (1 - 3600)" },
-		{ "- \"A\" [shell x] [refresh 2s]\n",                "line 1: refresh needs the seconds (1 - 3600)" },
-		{ "- \"A\" [shell x] [refresh -1]\n",                "line 1: refresh needs the seconds (1 - 3600)" },
+		{ "- \"A\" [shell x] [refresh 0]\n",                 "line 1: refresh needs the seconds (0.1 - 3600)" },
+		{ "- \"A\" [shell x] [refresh 0.05]\n",              "line 1: refresh needs the seconds (0.1 - 3600)" },
+		{ "- \"A\" [shell x] [refresh 3601]\n",              "line 1: refresh needs the seconds (0.1 - 3600)" },
+		{ "- \"A\" [shell x] [refresh 3600.5]\n",            "line 1: refresh needs the seconds (0.1 - 3600)" },
+		{ "- \"A\" [shell x] [refresh 99999999]\n",          "line 1: refresh needs the seconds (0.1 - 3600)" },
+		{ "- \"A\" [shell x] [refresh 2s]\n",                "line 1: refresh needs the seconds (0.1 - 3600)" },
+		{ "- \"A\" [shell x] [refresh -1]\n",                "line 1: refresh needs the seconds (0.1 - 3600)" },
+		{ "- \"A\" [shell x] [refresh .5]\n",                "line 1: refresh needs the seconds (0.1 - 3600)" },
+		{ "- \"A\" [shell x] [refresh 1.]\n",                "line 1: refresh needs the seconds (0.1 - 3600)" },
+		{ "- \"A\" [shell x] [refresh 0.1234]\n",            "line 1: refresh needs the seconds (0.1 - 3600)" },
+		{ "- \"A\" [shell x] [refresh 1,5]\n",               "line 1: refresh needs the seconds (0.1 - 3600)" },
 	};
 	for (const auto &[text, error] : errors) {
 		INFO(text);

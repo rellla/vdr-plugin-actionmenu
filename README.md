@@ -132,11 +132,15 @@ A command in brackets shows its reply or output as state of the entry:
 - If the state can't be read (an error or no output), `?` is shown.
 
 `[refresh]` or `[refresh <seconds>]` after the state reads it again periodically, while the menu
-is shown (default: every 2 seconds, VDR handles the menu at least once per second):
+is shown (default: every 2 seconds, VDR handles the menu at least once per second). The seconds
+may have decimals (0.1 - 3600), below one second VDR handles the menu every 10 ms:
 
 ```
 - "Temperature" [shell vcgencmd measure_temp | cut -d= -f2] [refresh]
+- "Last key"    [shell head -n1 /tmp/keys] [refresh 0.2]
 ```
+
+A short interval runs the command very often, so it must be very quick then.
 
 An entry with a state doesn't need an action, it only shows the state:
 
