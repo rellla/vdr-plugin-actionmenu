@@ -1,6 +1,17 @@
 VDR Plugin 'actionmenu' Revision History
 ----------------------------------------
 
+2026-11-30: Version 0.3.0
+
+- The seconds of [refresh] may have decimals (0.1 - 3600), below one second
+  VDR handles the menu every 10 ms.
+- A state, which can't be read, is logged only once, until it can be read
+  again.
+- Example examples/keytest.sh with the "Key test" submenu of
+  actionmenu.conf.example: shows the keys of VDR, which are assigned to the
+  keys of the remote control or the keyboard (LIRC, KBD and the usbkbd
+  plugin).
+
 2026-11-17: Version 0.2.0
 
 - The SVDRP reply codes 9xx of the plugins mean success: states showed "?",
