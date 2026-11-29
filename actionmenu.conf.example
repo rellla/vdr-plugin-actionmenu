@@ -59,3 +59,11 @@ Blue    "Picture in picture" {
         svdrp drmdevice DETA
 )
 -       "Restart VDR"?      shell systemctl restart vdr
+7       "Key test"          {
+    1   "Start"             shell! /var/lib/vdr/plugins/actionmenu/keytest.sh
+    -   "Key"               [shell sed -n 1p /tmp/keytest.txt] [refresh 0.2]
+    -   "-1"                [shell sed -n 2p /tmp/keytest.txt] [refresh 0.2]
+    -   "-2"                [shell sed -n 3p /tmp/keytest.txt] [refresh 0.2]
+    -   "-3"                [shell sed -n 4p /tmp/keytest.txt] [refresh 0.2]
+    -   "-4"                [shell sed -n 5p /tmp/keytest.txt] [refresh 0.2]
+}
