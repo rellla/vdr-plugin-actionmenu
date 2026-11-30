@@ -41,6 +41,7 @@ private:
 	bool m_hasStates = false;                        ///< true, if an entry shows its state
 	bool m_hasRefresh = false;                       ///< true, if a state is read again periodically
 	uint64_t m_nextHelpRefresh[4] = {};              ///< time to read the states of the color buttons again
+	bool m_helpFailed[4] = {};                       ///< true, if the state of a color button couldn't be read the last time
 	bool m_failed = false;                           ///< set by Error(), stops a chain
 	bool m_direct = false;                           ///< an entry is run without showing the menu (see RunDirectly())
 

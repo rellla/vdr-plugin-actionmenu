@@ -154,11 +154,13 @@ std::string ShellOutput(const std::string &command)
  * last ": " (e.g. "on" of the reply "Passthrough: on"), otherwise the whole line.
  *
  * @param entry        the entry
+ * @param failed       true, if the state couldn't be read the last time, it is
+ *                     logged only once then (updated with the result)
  *
  * @return e.g. "Passthrough: on", the text without state or "text: ?", if the
  *         state can't be read
  */
-std::string EntryText(const sMenuEntry &entry)
+std::string EntryText(const sMenuEntry &entry, bool &failed)
 {
 	if (entry.stateCommand.empty())
 		return entry.text;
@@ -173,9 +175,12 @@ std::string EntryText(const sMenuEntry &entry)
 		ok = Svdrp(entry.statePlugin, entry.stateCommand, reply) == eSvdrpResult::Ok;
 
 	if (!ok) {
-		dsyslog("actionmenu: can't read the state of %s: %s", entry.text.c_str(), reply.c_str());
+		if (!failed)
+			dsyslog("actionmenu: can't read the state of %s: %s", entry.text.c_str(), reply.c_str());
+		failed = true;
 		return entry.text + ": ?";
 	}
+	failed = false;
 
 	size_t colon = reply.rfind(": ");
 	return entry.text + ": " + (colon == std::string::npos ? reply : reply.substr(colon + 2));
@@ -237,7 +242,7 @@ public:
 		if (IsHeader())
 			SetText(m_entry.text.c_str());
 		else
-			SetText(cString::sprintf("%s\t%s%s", m_entry.key.c_str(), EntryText(m_entry).c_str(),
+			SetText(cString::sprintf("%s\t%s%s", m_entry.key.c_str(), EntryText(m_entry, m_stateFailed).c_str(),
 			        m_entry.action == eEntryAction::Menu ? " ..." : ""));
 	}
 
@@ -247,6 +252,7 @@ public:
 private:
 	const sMenuEntry &m_entry;        ///< the entry of the item
 	uint64_t m_nextRefresh = 0;       ///< time to read the state again (see sMenuEntry::refreshMs)
+	bool m_stateFailed = false;       ///< true, if the state couldn't be read the last time
 };
 
 } // namespace
@@ -311,7 +317,7 @@ void cActionMenu::SetHelpTexts(void)
 	const char *help[4] = {};
 	for (int i = 0; i < 4; i++) {
 		if (m_colorEntries[i]) {
-			m_helpTexts[i] = EntryText(*m_colorEntries[i]);
+			m_helpTexts[i] = EntryText(*m_colorEntries[i], m_helpFailed[i]);
 			help[i] = m_helpTexts[i].c_str();
 			m_nextHelpRefresh[i] = cTimeMs::Now() + m_colorEntries[i]->refreshMs;
 		}
